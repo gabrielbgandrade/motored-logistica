@@ -1,0 +1,29 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #000; }
+.noprint { padding: 10px; background: #eee; font-size: 16px; }
+.noprint button { font-size: 16px; padding: 6px 14px; }
+.label { overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+.label .m { font-weight: 900; line-height: 1; }
+.label .bc svg { display: block; width: 100%; height: 100%; }
+.label .n { line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Rollo 50 x 25 mm: uma etiqueta por página */
+body.rollo .label { width: 50mm; height: 25mm; padding: 1mm 2mm; page-break-after: always; break-after: page; }
+body.rollo .label .m { font-size: 11pt; }
+body.rollo .label .bc { width: 44mm; height: 12mm; }
+body.rollo .label .n { font-size: 6pt; }
+
+/* A4: grilla 3 x 8 (70 x 37 mm) */
+body.a4 .sheet { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; }
+body.a4 .label { padding: 2mm 3mm; border: .2mm dashed #bbb; }
+body.a4 .label .m { font-size: 14pt; }
+body.a4 .label .bc { width: 60mm; height: 16mm; }
+body.a4 .label .n { font-size: 7pt; }
+
+@media print {
+  .noprint { display: none; }
+  body.rollo { }
+  body.a4 .label { border: none; }
+  @page { margin: 0; }
+}
+@media print { body.rollo { } }
+@page { size: auto; }
