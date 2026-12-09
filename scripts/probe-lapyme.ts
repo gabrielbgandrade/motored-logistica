@@ -2,6 +2,8 @@
 // Uso: LAPYME_API_KEY=... bun scripts/probe-lapyme.ts [--raw]
 // Só faz GET. Por padrão mascara textos (nomes, e-mails, documentos) para poder colar a saída no chat.
 
+export {};
+
 const BASE = "https://api.lapyme.com.ar";
 const KEY = process.env.LAPYME_API_KEY;
 const RAW = process.argv.includes("--raw");
