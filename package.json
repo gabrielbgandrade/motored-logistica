@@ -1,0 +1,20 @@
+{
+  "name": "motored-logistica",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development bun --watch src/index.tsx",
+    "start": "bun src/index.tsx",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bwip-js": "^4.11.4",
+    "hono": "^5.0.0",
+    "htmx.org": "2.0.11"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
