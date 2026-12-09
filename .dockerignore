@@ -1,0 +1,13 @@
+node_modules
+.git
+data
+*.db*
+.env
+.env.*
+tests
+scripts
+docs
+.code-review-graph
+.claude
+.mcp.json
+CLAUDE.md

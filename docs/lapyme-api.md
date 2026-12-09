@@ -6,6 +6,16 @@
 > Os itens marcados ⚠️ precisam ser confirmados com dados reais — veja
 > [`scripts/probe-lapyme.ts`](../scripts/probe-lapyme.ts) e a seção "Pendências".
 
+## Confirmado pelas capturas do painel (2026-12-09)
+
+- Venda de ML mostra `Mercado Libre #2000016555608181` (link externo) → é o `integration.external_id`.
+- A **linha da venda é o próprio kit** (`KIT 90/90-18 + 80/100-18 PIRELLI CITY DRAGON TL`, SKU `2001020150`, qtd 1),
+  não os componentes → a expansão é feita pelo app, com a composição lida do produto.
+- PDVs: `Local`, `Mercadolibre` (nº 00015), `Tienda Nube`. Canais no filtro do painel: Venta directa, Pedidos,
+  Mercado Libre, Tiendanube, WooCommerce, Shopify, API.
+- "Vendido a MELIAN HUGO" = cliente da venda (`customer`). Depósito: `Motored La Plata`.
+- O app classifica o canal por `integration.source` e, se não houver, pelo PDV (mapeável em Admin).
+
 ## 0. Básico
 
 | Item | Valor |
