@@ -12,20 +12,27 @@ export function fmtDate(iso: string | null | undefined, withTime = true): string
     timeZone: config.tz,
     day: "2-digit",
     month: "2-digit",
-    ...(withTime && iso.length > 10 ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }),
+    year: "numeric",
+    ...(withTime && iso.length > 10 ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
   });
 }
 
 export function ChannelBadge({ channel }: { channel: Channel }) {
-  return <span class={`badge ch-${channel}`}>{CHANNEL_LABEL[channel]}</span>;
+  return <span class={`tag ch-${channel}`}>{CHANNEL_LABEL[channel]}</span>;
 }
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span class={`badge st-${status}`}>{STATUS_LABEL[status]}</span>;
+  return <span class={`tag st-${status}`}>{STATUS_LABEL[status]}</span>;
 }
+
+const MENU = [
+  { key: "pedidos", href: "/pedidos", label: "Ventas" },
+  { key: "etiquetas", href: "/etiquetas", label: "Etiquetas de producto" },
+];
 
 export function Layout(props: { title: string; user?: User; csrf?: string; active?: string; children: Child; wide?: boolean }) {
   const { user } = props;
+  const menu = user?.role === "admin" ? [...MENU, { key: "admin", href: "/admin", label: "Administración" }] : MENU;
   return (
     <html lang="es-AR">
       <head>
@@ -37,39 +44,79 @@ export function Layout(props: { title: string; user?: User; csrf?: string; activ
         <script src="/static/htmx.min.js" defer></script>
         <script src="/static/app.js" defer></script>
       </head>
-      <body hx-headers={props.csrf ? JSON.stringify({ "X-CSRF-Token": props.csrf }) : undefined} data-sse={user ? "1" : undefined}>
-        {user && (
-          <header class="topbar">
-            <a class="brand" href="/pedidos">
-              Motored <span>Logística</span>
-            </a>
-            <nav>
-              <a href="/pedidos" class={props.active === "pedidos" ? "on" : ""}>
-                Ventas
+      <body
+        class={user ? "has-shell" : "no-shell"}
+        hx-headers={props.csrf ? JSON.stringify({ "X-CSRF-Token": props.csrf }) : undefined}
+        data-sse={user ? "1" : undefined}
+      >
+        {user ? (
+          <div class="shell">
+            <header class="appbar">
+              <a class="brand" href="/pedidos">
+                <b>MOTORED</b>
+                <span>Logística</span>
               </a>
-              <a href="/etiquetas" class={props.active === "etiquetas" ? "on" : ""}>
-                Etiquetas
-              </a>
-              {user.role === "admin" && (
-                <a href="/admin" class={props.active === "admin" ? "on" : ""}>
-                  Admin
+              <div class="appbar-right">
+                <span class="who">
+                  {user.name} · {user.role}
+                </span>
+                <form method="post" action="/logout">
+                  <input type="hidden" name="_csrf" value={props.csrf} />
+                  <button type="submit" class="link-btn">
+                    Cerrar sesión
+                  </button>
+                </form>
+              </div>
+            </header>
+            <nav class="sidenav">
+              {menu.map((m) => (
+                <a href={m.href} class={props.active === m.key ? "on" : ""}>
+                  {m.label}
                 </a>
-              )}
+              ))}
             </nav>
-            <form method="post" action="/logout" class="logout">
-              <input type="hidden" name="_csrf" value={props.csrf} />
-              <span class="who">
-                {user.name} <small>({user.role})</small>
-              </span>
-              <button type="submit" class="btn small ghost">
-                Salir
-              </button>
-            </form>
-          </header>
+            <main class="content">{props.children}</main>
+          </div>
+        ) : (
+          <main class="content bare">{props.children}</main>
         )}
-        <main class={props.wide ? "wide" : ""}>{props.children}</main>
       </body>
     </html>
+  );
+}
+
+export function PageHead(props: { title: Child; crumbs?: { href?: string; label: string }[]; children?: Child }) {
+  return (
+    <div class="page-head">
+      <div>
+        {props.crumbs && (
+          <div class="crumbs">
+            {props.crumbs.map((c, i) => (
+              <>
+                {i > 0 && <span class="sep">/</span>}
+                {c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}
+              </>
+            ))}
+          </div>
+        )}
+        <h1>{props.title}</h1>
+      </div>
+      {props.children && <div class="page-actions">{props.children}</div>}
+    </div>
+  );
+}
+
+export function Panel(props: { title?: Child; children: Child; class?: string; tools?: Child }) {
+  return (
+    <section class={`panel ${props.class ?? ""}`}>
+      {props.title && (
+        <div class="panel-h">
+          <span>{props.title}</span>
+          {props.tools && <span class="panel-tools">{props.tools}</span>}
+        </div>
+      )}
+      <div class="panel-b">{props.children}</div>
+    </section>
   );
 }
 

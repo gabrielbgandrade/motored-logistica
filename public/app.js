@@ -128,6 +128,12 @@
   });
   document.addEventListener("htmx:beforeRequest", (e) => e.target.closest?.("dialog")?.close());
 
+  // Linha inteira da tabela abre a venda.
+  document.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-href]");
+    if (tr && !e.target.closest("a, button, input, select")) location.href = tr.dataset.href;
+  });
+
   // Select que salva ao mudar (Admin).
   document.addEventListener("change", (e) => {
     if (e.target.matches("select[data-autosubmit]")) e.target.form.submit();

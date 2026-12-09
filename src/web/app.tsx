@@ -79,9 +79,9 @@ export function createApp(ctx: Ctx) {
   app.get("/login", (c) =>
     c.html(
       <Layout title="Ingresar">
-        <form method="post" action="/login" class="login card">
+        <form method="post" action="/login" class="login">
           <h1>
-            Motored <span>Logística</span>
+            MOTORED <span>Logística</span>
           </h1>
           <Flash msg={c.req.query("error")} />
           <label>
@@ -92,7 +92,7 @@ export function createApp(ctx: Ctx) {
             Contraseña
             <input name="password" type="password" autocomplete="current-password" required />
           </label>
-          <button class="btn big ok">Ingresar</button>
+          <button class="btn primary block lg">Ingresar</button>
         </form>
       </Layout>,
     ),

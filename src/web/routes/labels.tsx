@@ -5,7 +5,7 @@ import { raw } from "hono/html";
 import type { Ctx } from "../../services/context";
 import { productById, searchProducts } from "../../services/products";
 import type { Env } from "../session";
-import { Layout } from "../views/ui";
+import { Layout, PageHead } from "../views/ui";
 
 function code128Svg(text: string): string {
   return bwipjs.toSVG({ bcid: "code128", text, height: 12, includetext: true, textxalign: "center", textsize: 11 });
@@ -19,7 +19,7 @@ export function labelRoutes(ctx: Ctx) {
     const results = q.length >= 2 ? searchProducts(ctx.db, q) : [];
     return c.html(
       <Layout title="Etiquetas" user={c.get("user")} csrf={c.get("csrf")} active="etiquetas">
-        <h1>Etiquetas de producto</h1>
+        <PageHead title="Etiquetas de producto" crumbs={[{ label: "Logística" }, { label: "Etiquetas" }]} />
         <p class="muted">Código de barras Code128 del SKU, para usar mientras los productos no tengan EAN.</p>
         <form method="get" class="search wide">
           <input type="search" name="q" value={q} placeholder="Medida, nombre o SKU (ej.: 140/70, DIABLO, 3978900)" autofocus />
@@ -28,7 +28,7 @@ export function labelRoutes(ctx: Ctx) {
         {q.length >= 2 && results.length === 0 && <p class="empty">Sin resultados.</p>}
         {results.length > 0 && (
           <form method="get" action="/etiquetas/imprimir" target="_blank">
-            <table class="table">
+            <table class="grid" style="border:1px solid #d5d9e0">
               <thead>
                 <tr>
                   <th>Cant.</th>

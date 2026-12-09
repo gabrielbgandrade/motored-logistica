@@ -8,7 +8,7 @@ import { productCount, syncAllProducts } from "../../services/products";
 import { posTable, refreshPointsOfSale, setPosChannel, syncSales } from "../../services/sync";
 import { createUser, listUsers, ROLES, updateUser, validPin, type Role } from "../../services/users";
 import type { Env } from "../session";
-import { Csrf, Flash, fmtDate, Layout } from "../views/ui";
+import { Csrf, Flash, fmtDate, Layout, PageHead } from "../views/ui";
 
 export function adminRoutes(ctx: Ctx) {
   const app = new Hono<Env>();
@@ -38,7 +38,7 @@ export function adminRoutes(ctx: Ctx) {
       <Layout title="Admin" user={c.get("user")} csrf={csrf} active="admin" wide>
         <Flash msg={c.req.query("error")} />
         <Flash msg={c.req.query("ok")} tone="ok" />
-        <h1>Admin</h1>
+        <PageHead title="Administración" crumbs={[{ label: "Sistema" }, { label: "Administración" }]} />
 
         <section class="card">
           <h2>Integración con La Pyme (solo lectura)</h2>
@@ -82,7 +82,7 @@ export function adminRoutes(ctx: Ctx) {
             Si la venta trae la integración (Mercado Libre / Tiendanube) se usa eso. Si no, se usa el punto de venta. «Auto» deduce por el
             nombre.
           </p>
-          <table class="table">
+          <div class="grid-wrap"><table class="table">
             <thead>
               <tr>
                 <th>N°</th>
@@ -124,7 +124,7 @@ export function adminRoutes(ctx: Ctx) {
                 </tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </section>
 
         {ctx.api instanceof DemoLapyme && (
@@ -149,7 +149,7 @@ export function adminRoutes(ctx: Ctx) {
 
         <section class="card">
           <h2>Usuarios</h2>
-          <table class="table">
+          <div class="grid-wrap"><table class="table">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -186,7 +186,7 @@ export function adminRoutes(ctx: Ctx) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <h3>Nuevo usuario</h3>
           <form method="post" action="/admin/usuarios" class="user-row">
             <Csrf token={csrf} />
