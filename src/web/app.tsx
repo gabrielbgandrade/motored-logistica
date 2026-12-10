@@ -20,7 +20,7 @@ import {
   requireRole,
   type Env,
 } from "./session";
-import { PUBLIC_DIR, STATIC_FILES } from "./assets";
+import { asset, PUBLIC_DIR, STATIC_FILES } from "./assets";
 import { Flash, Layout } from "./views/ui";
 
 
@@ -82,7 +82,7 @@ export function createApp(ctx: Ctx) {
       <Layout title="Ingresar">
         <form method="post" action="/login" class="login">
           <h1>
-            <span class="brand-mark">M</span> Motored
+            <img class="brand-logo" src={asset("logo-motored.png")} alt="Motored" width="149" height="40" />
           </h1>
           <Flash msg={c.req.query("error")} />
           <label>

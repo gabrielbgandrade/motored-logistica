@@ -64,7 +64,7 @@ export function OrdersPage(props: { tab: Tab; channel: Channel | null; q: string
         <form method="get" action="/pedidos" class="search" role="search">
           <input type="hidden" name="tab" value={tab} />
           {channel && <input type="hidden" name="canal" value={channel} />}
-          <input type="search" name="q" value={q ?? ""} placeholder="Pedido, comprador, factura o envío" aria-label="Buscar venta" />
+          <input type="search" name="q" value={q ?? ""} placeholder="Pedido, comprador o envío" aria-label="Buscar venta" />
           <button class="btn">Buscar</button>
         </form>
       </div>

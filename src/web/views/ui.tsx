@@ -65,10 +65,8 @@ export function Layout(props: {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light" />
-        <meta name="theme-color" content="#22272b" />
+        <meta name="theme-color" content="#0a0a0a" />
         <title>{props.title} · Motored</title>
-        <link rel="preload" href="/static/barlow-500.woff2?v=5" as="font" type="font/woff2" crossorigin="" />
-        <link rel="preload" href="/static/barlow-condensed-700.woff2?v=5" as="font" type="font/woff2" crossorigin="" />
         <link rel="stylesheet" href={asset("app.css")} />
         <script src={asset("htmx.min.js")} defer></script>
         <script src={asset("app.js")} defer data-zxing={asset("zxing.min.js")}></script>
@@ -82,8 +80,7 @@ export function Layout(props: {
           <>
             <header class="topbar">
               <a class="brand" href="/pedidos" aria-label="Motored Logística, inicio">
-                <span class="brand-mark">M</span>
-                <span class="brand-name">Motored</span>
+                <img class="brand-logo" src={asset("logo-motored.png")} alt="Motored" width="112" height="30" />
               </a>
               <nav class="mainnav" aria-label="Secciones">
                 {menu.map((m) => (
