@@ -26,58 +26,83 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return <span class={`tag st-${status}`}>{STATUS_LABEL[status]}</span>;
 }
 
+// Ícones simples (traço), sem fonte de ícones.
+const ICON: Record<string, string> = {
+  pedidos: "M4 6h16M4 12h16M4 18h10",
+  etiquetas: "M3 5h2v14H3zM7 5h1v14H7zM10 5h3v14h-3zM15 5h1v14h-1zM18 5h3v14h-3z",
+  admin: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
+  salir: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+};
+
+export function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg class="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d={ICON[name] ?? name} />
+    </svg>
+  );
+}
+
 const MENU = [
   { key: "pedidos", href: "/pedidos", label: "Ventas" },
-  { key: "etiquetas", href: "/etiquetas", label: "Etiquetas de producto" },
+  { key: "etiquetas", href: "/etiquetas", label: "Etiquetas" },
 ];
 
-export function Layout(props: { title: string; user?: User; csrf?: string; active?: string; children: Child; wide?: boolean }) {
+export function Layout(props: {
+  title: string;
+  user?: User;
+  csrf?: string;
+  active?: string;
+  children: Child;
+  wide?: boolean;
+  /** Tela de trabalho (separar/despachar): no celular some o menu de baixo, fica só a ação. */
+  focus?: boolean;
+}) {
   const { user } = props;
-  const menu = user?.role === "admin" ? [...MENU, { key: "admin", href: "/admin", label: "Administración" }] : MENU;
+  const menu = user?.role === "admin" ? [...MENU, { key: "admin", href: "/admin", label: "Admin" }] : MENU;
   return (
     <html lang="es-AR">
       <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light" />
-        <title>{props.title} · Motored Logística</title>
+        <meta name="theme-color" content="#22272b" />
+        <title>{props.title} · Motored</title>
+        <link rel="preload" href="/static/barlow-500.woff2?v=5" as="font" type="font/woff2" crossorigin="" />
+        <link rel="preload" href="/static/barlow-condensed-700.woff2?v=5" as="font" type="font/woff2" crossorigin="" />
         <link rel="stylesheet" href={asset("app.css")} />
         <script src={asset("htmx.min.js")} defer></script>
-        <script src={asset("app.js")} defer></script>
+        <script src={asset("app.js")} defer data-zxing={asset("zxing.min.js")}></script>
       </head>
       <body
-        class={user ? "has-shell" : "no-shell"}
+        class={`${user ? "has-shell" : "no-shell"} ${props.focus ? "focus" : ""}`}
         hx-headers={props.csrf ? JSON.stringify({ "X-CSRF-Token": props.csrf }) : undefined}
         data-sse={user ? "1" : undefined}
       >
         {user ? (
-          <div class="shell">
-            <header class="appbar">
-              <a class="brand" href="/pedidos">
-                <b>MOTORED</b>
-                <span>Logística</span>
+          <>
+            <header class="topbar">
+              <a class="brand" href="/pedidos" aria-label="Motored Logística, inicio">
+                <span class="brand-mark">M</span>
+                <span class="brand-name">Motored</span>
               </a>
-              <div class="appbar-right">
-                <span class="who">
-                  {user.name} · {user.role}
-                </span>
-                <form method="post" action="/logout">
-                  <input type="hidden" name="_csrf" value={props.csrf} />
-                  <button type="submit" class="link-btn">
-                    Cerrar sesión
-                  </button>
-                </form>
-              </div>
+              <nav class="mainnav" aria-label="Secciones">
+                {menu.map((m) => (
+                  <a href={m.href} class={props.active === m.key ? "on" : ""} aria-current={props.active === m.key ? "page" : undefined}>
+                    <Icon name={m.key} />
+                    <span>{m.label}</span>
+                  </a>
+                ))}
+              </nav>
+              <form method="post" action="/logout" class="who">
+                <input type="hidden" name="_csrf" value={props.csrf} />
+                <span class="who-name">{user.name}</span>
+                <button type="submit" class="icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión">
+                  <Icon name="salir" />
+                </button>
+              </form>
             </header>
-            <nav class="sidenav">
-              {menu.map((m) => (
-                <a href={m.href} class={props.active === m.key ? "on" : ""}>
-                  {m.label}
-                </a>
-              ))}
-            </nav>
             <main class="content">{props.children}</main>
-          </div>
+          </>
         ) : (
           <main class="content bare">{props.children}</main>
         )}

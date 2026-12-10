@@ -12,13 +12,13 @@ import {
   type TimelineItem,
 } from "../../services/orders";
 import type { User } from "../../services/users";
-import { ChannelBadge, Csrf, fmtDate, PageHead, Panel, StatusBadge } from "./ui";
+import { ChannelBadge, Csrf, fmtDate, Icon, StatusBadge } from "./ui";
 
 export const TAB_LABEL: Record<Tab, string> = {
   a_separar: "A separar",
-  listos: "Separado / Controlado",
-  finalizados: "Despachado / Entregado",
-  problemas: "Con problema",
+  listos: "Para despachar",
+  finalizados: "Finalizadas",
+  problemas: "Problemas",
 };
 
 const qs = (p: Record<string, string | null | undefined>) => {
@@ -38,32 +38,33 @@ export function OrdersPage(props: { tab: Tab; channel: Channel | null; q: string
   const { tab, channel, q } = props;
   return (
     <>
-      <PageHead title="Ventas" crumbs={[{ label: "Logística" }, { label: "Ventas" }]} />
-      <div class="tabstrip">
+      <h1 class="sr-only">Ventas</h1>
+      <nav class="tabs" aria-label="Estado">
         {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
           <a
             href={`/pedidos${qs({ tab: t, canal: channel, q })}`}
             class={`${t === tab ? "on" : ""} ${t === "problemas" && props.counts.problemas ? "alert" : ""}`}
+            aria-current={t === tab ? "page" : undefined}
           >
-            {TAB_LABEL[t]} <span class="count">{props.counts[t]}</span>
+            <span>{TAB_LABEL[t]}</span> <b class="count">{props.counts[t]}</b>
           </a>
         ))}
-      </div>
-      <div class="toolbar">
-        <div class="seg">
+      </nav>
+      <div class="filters">
+        <nav class="chips" aria-label="Canal">
           <a href={`/pedidos${qs({ tab, q })}`} class={!channel ? "on" : ""}>
-            Todos los canales
+            Todos
           </a>
           {(Object.keys(CHANNEL_LABEL) as Channel[]).map((ch) => (
-            <a href={`/pedidos${qs({ tab, canal: ch, q })}`} class={channel === ch ? "on" : ""}>
+            <a href={`/pedidos${qs({ tab, canal: ch, q })}`} class={`ch-${ch} ${channel === ch ? "on" : ""}`}>
               {CHANNEL_LABEL[ch]}
             </a>
           ))}
-        </div>
-        <form method="get" action="/pedidos" class="search">
+        </nav>
+        <form method="get" action="/pedidos" class="search" role="search">
           <input type="hidden" name="tab" value={tab} />
           {channel && <input type="hidden" name="canal" value={channel} />}
-          <input type="search" name="q" value={q ?? ""} placeholder="Buscar n° de pedido, comprador, factura o envío" />
+          <input type="search" name="q" value={q ?? ""} placeholder="Pedido, comprador, factura o envío" aria-label="Buscar venta" />
           <button class="btn">Buscar</button>
         </form>
       </div>
@@ -74,63 +75,67 @@ export function OrdersPage(props: { tab: Tab; channel: Channel | null; q: string
   );
 }
 
+const EMPTY: Record<Tab, string> = {
+  a_separar: "Nada por separar.",
+  listos: "Nada esperando despacho.",
+  finalizados: "Todavía no hay ventas finalizadas.",
+  problemas: "Sin problemas.",
+};
+
 export function OrderList({ rows, tab }: { rows: ListRow[]; tab: Tab }) {
+  if (rows.length === 0) return <p class="empty">{EMPTY[tab]}</p>;
   return (
-    <div class="grid-wrap">
-      <table class="grid orders">
-        <thead>
-          <tr>
-            <th>Canal</th>
-            <th>Pedido / Comprobante</th>
-            <th>Comprador</th>
-            <th class="hide-sm">Factura</th>
-            <th class="hide-sm">Envío</th>
-            <th>{tab === "finalizados" ? "Despachado" : "Ingresó"}</th>
-            <th class="num">Unid.</th>
-            <th>Estado</th>
-            <th class="hide-sm">Observaciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr>
-              <td colspan={9} class="empty">
-                No hay ventas en esta pestaña.
-              </td>
-            </tr>
-          )}
-          {rows.map((o) => (
+    <table class="grid orders">
+      <thead>
+        <tr>
+          <th>Canal</th>
+          <th>Venta</th>
+          <th>Comprador</th>
+          <th class="hide-sm">Factura</th>
+          <th class="hide-sm">Envío</th>
+          <th>{tab === "finalizados" ? "Despachada" : "Ingresó"}</th>
+          <th>Unidades</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((o) => {
+          const pct = o.units_required ? Math.round((o.units_scanned / o.units_required) * 100) : 0;
+          return (
             <tr class={`rowlink st-${o.status}`} data-href={`/pedidos/${o.id}`}>
-              <td>
+              <td class="c-ch">
                 <ChannelBadge channel={o.channel} />
+                {o.logistic_type === "fulfillment" && <span class="tag full">Full</span>}
               </td>
-              <td class="mono strong">
-                <a href={`/pedidos/${o.id}`}>{o.external_id ? `#${o.external_id}` : (o.invoice_label ?? `Venta ${o.id}`)}</a>
+              <td class="c-id">
+                <a href={`/pedidos/${o.id}`}>{orderTitle(o)}</a>
               </td>
-              <td>{o.buyer ?? "—"}</td>
-              <td class="hide-sm mono">{o.external_id ? (o.invoice_label ?? "—") : "—"}</td>
-              <td class="hide-sm mono">{o.shipping_id ?? "—"}</td>
-              <td class="nowrap">{fmtDate(tab === "finalizados" ? o.shipped_at : o.imported_at)}</td>
-              <td class="num mono">
-                {o.units_scanned}/{o.units_required}
+              <td class="c-buyer">{o.buyer ?? "—"}</td>
+              <td class="hide-sm c-inv">{o.external_id ? (o.invoice_label ?? "—") : "—"}</td>
+              <td class="hide-sm c-ship">{o.shipping_id ?? "—"}</td>
+              <td class="c-date">{fmtDate(tab === "finalizados" ? o.shipped_at : o.imported_at)}</td>
+              <td class="c-units">
+                <span class="units">
+                  {o.units_scanned}/{o.units_required}
+                </span>
+                <span class="mini-meter" aria-hidden="true">
+                  <span style={`width:${pct}%`}></span>
+                </span>
               </td>
-              <td>
+              <td class="c-st">
                 <StatusBadge status={o.status} />
-              </td>
-              <td class="hide-sm obs">
-                {o.logistic_type === "fulfillment" && <span class="tag full">FULL</span>}{" "}
                 {o.status === "com_problema" && (
-                  <span class="txt-err">
+                  <div class="note err">
                     {PROBLEM_LABEL[o.problem_kind ?? "otro"] ?? o.problem_kind}: {o.problem_detail}
-                  </span>
+                  </div>
                 )}
-                {o.locked_name && o.status === "a_separar" && <span class="txt-warn">En separación: {o.locked_name}</span>}
+                {o.locked_name && o.status === "a_separar" && <div class="note busy">Separando: {o.locked_name}</div>}
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -139,21 +144,21 @@ export function OrderList({ rows, tab }: { rows: ListRow[]; tab: Tab }) {
 function OrderPageHead({ o }: { o: Order }) {
   return (
     <>
-      <PageHead
-        title={
-          <>
-            Venta {orderTitle(o)} <ChannelBadge channel={o.channel} /> <StatusBadge status={o.status} />
-          </>
-        }
-        crumbs={[{ href: "/pedidos", label: "Ventas" }, { label: orderTitle(o) }]}
-      >
-        <a class="btn" href={`/pedidos/${o.id}/historial`}>
+      <header class="order-head">
+        <a class="back" href="/pedidos" aria-label="Volver a ventas">
+          <Icon name="M15 5l-7 7 7 7" size={22} />
+        </a>
+        <div class="oh-main">
+          <h1>{orderTitle(o)}</h1>
+          <div class="oh-tags">
+            <ChannelBadge channel={o.channel} /> <StatusBadge status={o.status} />
+            {o.logistic_type === "fulfillment" && <span class="tag full">Full</span>}
+          </div>
+        </div>
+        <a class="btn ghost small oh-hist" href={`/pedidos/${o.id}/historial`}>
           Historial
         </a>
-        <a class="btn" href="/pedidos">
-          Volver a la lista
-        </a>
-      </PageHead>
+      </header>
       <div id="order-alert" hx-get={`/pedidos/${o.id}/alerta?st=${o.status}`} hx-trigger={`order-${o.id}-changed from:body`} hx-swap="innerHTML"></div>
     </>
   );
@@ -161,49 +166,34 @@ function OrderPageHead({ o }: { o: Order }) {
 
 function OrderInfo({ o }: { o: Order }) {
   return (
-    <Panel title="Datos de la venta">
+    <section class="info">
       <dl class="kv">
-        <dt>Canal</dt>
-        <dd>{CHANNEL_LABEL[o.channel]}</dd>
+        <dt>Comprador</dt>
+        <dd class="strong">{o.buyer ?? "—"}</dd>
         {o.channel !== "local" && (
           <>
-            <dt>N° de pedido</dt>
-            <dd class="mono big-value">{o.external_id ?? "—"}</dd>
+            <dt>Pedido</dt>
+            <dd class="num">{o.external_id ?? "—"}</dd>
           </>
         )}
-        <dt>Comprador</dt>
-        <dd class="big-value">{o.buyer ?? "—"}</dd>
-        <dt>Comprobante</dt>
-        <dd class="mono">{o.invoice_label ?? "—"}</dd>
+        <dt>Factura</dt>
+        <dd>{o.invoice_label ?? "—"}</dd>
         {o.shipping_id && (
           <>
-            <dt>N° de envío</dt>
-            <dd class="mono">{o.shipping_id}</dd>
+            <dt>Envío</dt>
+            <dd class="num">{o.shipping_id}</dd>
           </>
         )}
         {o.logistic_type && (
           <>
             <dt>Logística</dt>
-            <dd>{o.logistic_type === "fulfillment" ? "FULL (despacha Mercado Libre)" : o.logistic_type}</dd>
+            <dd>{o.logistic_type === "fulfillment" ? "Full (despacha Mercado Libre)" : o.logistic_type.replace(/_/g, " ")}</dd>
           </>
         )}
         <dt>Fecha</dt>
         <dd>{fmtDate(o.sale_date ?? o.imported_at, false)}</dd>
-        <dt>Importada</dt>
-        <dd>{fmtDate(o.imported_at)}</dd>
-        <dt>ID La Pyme</dt>
-        <dd class="mono small">{o.sale_id}</dd>
       </dl>
-    </Panel>
-  );
-}
-
-function Workspace({ main, aside }: { main: Child; aside: Child }) {
-  return (
-    <div class="workspace">
-      <div class="ws-main">{main}</div>
-      <aside class="ws-aside">{aside}</aside>
-    </div>
+    </section>
   );
 }
 
@@ -213,64 +203,66 @@ export function OrderAlert({ o, seenStatus }: { o: Order; seenStatus: string }) 
   if (o.status === "com_problema")
     return (
       <div class="flash error">
-        {PROBLEM_LABEL[o.problem_kind ?? "otro"]}: {o.problem_detail}. <b>NO DESPACHAR.</b> <a href={`/pedidos/${o.id}`}>Recargar</a>
+        <b>No despachar.</b> {PROBLEM_LABEL[o.problem_kind ?? "otro"]}: {o.problem_detail}. <a href={`/pedidos/${o.id}`}>Actualizar</a>
       </div>
     );
   return (
     <div class="flash warn">
-      La venta cambió a «{STATUS_LABEL[o.status]}». <a href={`/pedidos/${o.id}`}>Recargar</a>
+      La venta pasó a «{STATUS_LABEL[o.status]}». <a href={`/pedidos/${o.id}`}>Actualizar</a>
     </div>
   );
 }
 
 const lineOrigins = (l: PickLine) => {
   const origins: { via: string[]; qty: number }[] = JSON.parse(l.origins);
-  return origins.map((o) => (o.via.length ? `${o.qty} del kit ${o.via.join(" › ")}` : `${o.qty} suelto`)).join(" · ");
+  return origins
+    .filter((o) => o.via.length)
+    .map((o) => `kit ${o.via.join(" › ")}`)
+    .join(", ");
 };
 
-function LinesTable({ lines, mode, just }: { lines: PickLine[]; mode: "pick" | "view"; just?: number | null }) {
+/** Nome sem repetir a medida que já aparece grande. */
+const shortName = (l: PickLine) => {
+  const m = l.measure;
+  return (m ? l.name.replace(m, "").replace(/\s{2,}/g, " ").trim() : l.name) || l.name;
+};
+
+function LineList({ lines, mode, just }: { lines: PickLine[]; mode: "pick" | "view"; just?: number | null }) {
   return (
-    <div class="grid-wrap">
-      <table class="grid lines">
-        <thead>
-          <tr>
-            <th class="num">Leído</th>
-            <th class="num">Pedido</th>
-            <th>Medida</th>
-            <th>Descripción</th>
-            <th class="hide-sm">SKU</th>
-            <th class="hide-sm">EAN</th>
-            <th class="hide-sm">Origen</th>
-            {mode === "pick" && <th></th>}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => {
-            const st = l.qty_scanned === l.qty_required ? "done" : l.qty_scanned > 0 ? "partial" : "todo";
-            return (
-              <tr class={`line ${st} ${just === l.id ? "just" : ""}`}>
-                <td class="num qty-cell">{l.qty_scanned}</td>
-                <td class="num qty-cell">{l.qty_required}</td>
-                <td class="measure-cell">{l.measure ?? l.sku}</td>
-                <td>{l.name}</td>
-                <td class="hide-sm mono">{l.sku}</td>
-                <td class="hide-sm mono">{l.ean ?? "—"}</td>
-                <td class="hide-sm small">{lineOrigins(l)}</td>
-                {mode === "pick" && (
-                  <td class="nowrap">
-                    {st !== "done" && (
-                      <button type="button" class="btn small" data-open-dialog={`release-${l.id}`}>
-                        Sin etiqueta
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul class="lines">
+      {lines.map((l) => {
+        const st = l.qty_scanned === l.qty_required ? "done" : l.qty_scanned > 0 ? "partial" : "todo";
+        const kit = lineOrigins(l);
+        return (
+          <li class={`line ${st} ${just === l.id ? "just" : ""}`} data-sku={l.sku} data-ean={l.ean ?? ""} data-req={l.qty_required}>
+            <div class="l-count" aria-label={`${l.qty_scanned} de ${l.qty_required}`}>
+              {mode === "pick" ? (
+                <>
+                  <b>{l.qty_scanned}</b>
+                  <span>/{l.qty_required}</span>
+                </>
+              ) : (
+                <b>{l.qty_required}×</b>
+              )}
+            </div>
+            <div class="l-main">
+              <div class="l-measure">{l.measure ?? l.sku}</div>
+              <div class="l-name">{shortName(l)}</div>
+              <div class="l-meta">
+                SKU {l.sku}
+                {l.ean && <> · EAN {l.ean}</>}
+                {kit && <> · {kit}</>}
+              </div>
+            </div>
+            {mode === "pick" && st !== "done" && (
+              <button type="button" class="btn small ghost l-act" data-open-dialog={`release-${l.id}`}>
+                Sin etiqueta
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -285,95 +277,124 @@ export function PickPage(props: { o: Order; lines: PickLine[]; csrf: string; use
   );
 }
 
+const CAMERA_ICON = "M4 8h3l2-3h6l2 3h3v11H4zM12 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
+const KEYBOARD_ICON = "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10";
+
 export function PickPanel({ o, lines, csrf, outcome }: { o: Order; lines: PickLine[]; csrf: string; outcome?: ScanOutcome | null }) {
   const total = lines.reduce((s, l) => s + l.qty_required, 0);
   const done = lines.reduce((s, l) => s + l.qty_scanned, 0);
   const complete = total > 0 && lines.every((l) => l.qty_scanned === l.qty_required);
   const doneLabel = flowFor(o.channel).done === "conferido" ? "Confirmar controlado" : "Confirmar separado";
   const err = outcome?.kind === "error" ? outcome : null;
+  const ok = outcome?.kind === "ok" ? outcome : null;
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const next = lines.find((l) => l.qty_scanned < l.qty_required && l.id !== ok?.line.id) ?? lines.find((l) => l.qty_scanned < l.qty_required);
 
   return (
-    <section id="pick" data-result={outcome ? outcome.kind : "idle"} data-complete={complete ? "1" : "0"}>
-      <Workspace
-        main={
-          <>
-            <Panel title="Lectura de códigos" tools={<span class="mono">{done} / {total} unidades · {pct}%</span>}>
-              <form id="scan-form" class="scan-form" hx-post={`/pedidos/${o.id}/scan`} hx-target="#pick" hx-swap="outerHTML" hx-sync="this:queue all">
-                <label for="scan-input" class="scan-label">
-                  Código (EAN o SKU)
-                </label>
-                <input
-                  id="scan-input"
-                  name="code"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck={false}
-                  inputmode="none"
-                  placeholder={complete ? "Venta completa" : "Escanee el código de la unidad"}
-                  disabled={!!err}
-                  autofocus
-                />
-                <button type="button" class="btn" data-keyboard title="Mostrar teclado en pantalla">
-                  Teclado
-                </button>
-              </form>
-              <div class="meter">
-                <span style={`width:${pct}%`}></span>
-              </div>
-              {outcome?.kind === "ok" ? (
-                <div class="scan-result ok">
-                  <div class="sr-label">Lectura correcta · {outcome.matchedBy.toUpperCase()}</div>
-                  <div class="sr-measure">{outcome.line.measure ?? outcome.line.sku}</div>
-                  <div class="sr-name">
-                    {outcome.line.brand && <b>{outcome.line.brand}</b>} {outcome.line.name}
-                  </div>
-                  <div class="sr-qty">
-                    Unidad {outcome.line.qty_scanned} de {outcome.line.qty_required} · SKU {outcome.line.sku}
-                  </div>
-                </div>
-              ) : (
-                <div class="scan-result idle">
-                  {complete ? `Todas las unidades fueron leídas. Presione «${doneLabel}».` : "Esperando lectura…"}
+    <section id="pick" class="pick" data-result={outcome ? outcome.kind : "idle"} data-complete={complete ? "1" : "0"}>
+      <div class="scanbar">
+        <form id="scan-form" class="scan-form" hx-post={`/pedidos/${o.id}/scan`} hx-target="#pick" hx-swap="outerHTML" hx-sync="this:queue all">
+          <button type="button" class="btn cam-btn" data-camera disabled={complete} aria-label="Leer con la cámara">
+            <Icon name={CAMERA_ICON} size={22} />
+            <span>Cámara</span>
+          </button>
+          <input
+            id="scan-input"
+            name="code"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck={false}
+            inputmode="none"
+            enterkeyhint="go"
+            aria-label="Código EAN o SKU"
+            placeholder={complete ? "Todo leído" : "Leé el código"}
+            disabled={!!err}
+            autofocus
+          />
+          <button type="button" class="icon-btn kbd-btn" data-keyboard title="Escribir el código" aria-label="Escribir el código">
+            <Icon name={KEYBOARD_ICON} size={22} />
+          </button>
+        </form>
+        <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+          <div class="meter">
+            <span style={`width:${pct}%`}></span>
+          </div>
+          <span class="progress-n">
+            <b>{done}</b> de {total}
+          </span>
+        </div>
+      </div>
+
+      <div class="pick-grid">
+        <div class="pick-main">
+          {ok ? (
+            <div class="hero ok" aria-live="polite">
+              <div class="hero-k">Correcto · unidad {ok.line.qty_scanned} de {ok.line.qty_required}</div>
+              <div class="hero-measure">{ok.line.measure ?? ok.line.sku}</div>
+              <div class="hero-name">{shortName(ok.line)}</div>
+              {next && !complete && (
+                <div class="hero-next">
+                  Siguiente: <b>{next.measure ?? next.sku}</b>
                 </div>
               )}
-            </Panel>
-            <Panel title="Productos a separar">
-              <LinesTable lines={lines} mode="pick" just={outcome?.kind === "ok" ? outcome.line.id : null} />
-            </Panel>
-          </>
-        }
-        aside={
-          <>
-            <Panel title="Acciones" class="actions-panel">
-              <form method="post" action={`/pedidos/${o.id}/completar`}>
-                <Csrf token={csrf} />
-                <button class="btn primary block lg" disabled={!complete}>
-                  {doneLabel}
-                </button>
-              </form>
-              <button type="button" class="btn block" data-open-dialog="report">
+            </div>
+          ) : complete ? (
+            <div class="hero ok">
+              <div class="hero-k">Todo leído</div>
+              <div class="hero-measure">
+                {done} de {total}
+              </div>
+            </div>
+          ) : next ? (
+            <div class="hero next">
+              <div class="hero-k">Buscar{next.qty_required - next.qty_scanned > 1 ? ` · faltan ${next.qty_required - next.qty_scanned}` : ""}</div>
+              <div class="hero-measure">{next.measure ?? next.sku}</div>
+              <div class="hero-name">{shortName(next)}</div>
+            </div>
+          ) : null}
+          <LineList lines={lines} mode="pick" just={ok ? ok.line.id : null} />
+        </div>
+
+        <div class="actionbar">
+          <form method="post" action={`/pedidos/${o.id}/completar`} class="ab-main">
+            <Csrf token={csrf} />
+            <button class={`btn primary lg block ${complete ? "ready" : ""}`} disabled={!complete}>
+              {doneLabel}
+            </button>
+          </form>
+          <details class="more">
+            <summary class="btn lg" aria-label="Más acciones">
+              <span class="more-dots">•••</span>
+              <span class="more-txt">Más</span>
+            </summary>
+            <div class="more-menu">
+              <button type="button" class="menu-item danger" data-open-dialog="report">
                 Reportar problema
               </button>
               <form method="post" action={`/pedidos/${o.id}/soltar`}>
                 <Csrf token={csrf} />
-                <button class="btn block">Salir sin terminar</button>
+                <button class="menu-item">Dejar para después</button>
               </form>
-            </Panel>
-            <OrderInfo o={o} />
-          </>
-        }
-      />
+            </div>
+          </details>
+        </div>
+
+        <aside class="pick-aside">
+          <OrderInfo o={o} />
+        </aside>
+      </div>
 
       {err && (
-        <div class="error-overlay" role="alertdialog" aria-modal="true">
+        <div class="error-overlay" role="alertdialog" aria-modal="true" aria-labelledby="err-title">
           <div class="error-box">
-            <div class="error-head">Lectura rechazada</div>
+            <div class="error-head" id="err-title">
+              Lectura rechazada
+            </div>
             <div class="error-body">
               <div class="error-msg">{err.message}</div>
-              {err.productName && <div class="error-prod">Producto leído: {err.productName}</div>}
-              <div class="error-code">Código: {err.code || "(vacío)"}</div>
-              <p>Retire esa unidad. La lectura no fue contabilizada.</p>
+              {err.productName && <div class="error-prod">{err.productName}</div>}
+              <div class="error-code">Código {err.code || "(vacío)"}</div>
+              <p class="error-hint">No se contó. Apartá esa unidad.</p>
               <button type="button" class="btn danger block lg" data-dismiss-error>
                 Entendido
               </button>
@@ -385,10 +406,10 @@ export function PickPanel({ o, lines, csrf, outcome }: { o: Order; lines: PickLi
       {lines.map((l) => (
         <dialog id={`release-${l.id}`} class="dialog">
           <form hx-post={`/pedidos/${o.id}/liberar`} hx-target="#pick" hx-swap="outerHTML">
-            <div class="dialog-h">Liberar 1 unidad sin lectura</div>
+            <div class="dialog-h">Contar 1 unidad sin leer</div>
             <div class="dialog-b">
-              <p>
-                <b>{l.measure ?? l.sku}</b> — {l.name}
+              <p class="dialog-prod">
+                <b>{l.measure ?? l.sku}</b> {shortName(l)}
               </p>
               <input type="hidden" name="line_id" value={String(l.id)} />
               <label>
@@ -397,14 +418,14 @@ export function PickPanel({ o, lines, csrf, outcome }: { o: Order; lines: PickLi
               </label>
               <label>
                 Motivo
-                <input name="reason" required minlength={4} placeholder="Ej.: producto sin etiqueta, verificado a mano" />
+                <input name="reason" required minlength={4} placeholder="Sin etiqueta, verificado a mano" />
               </label>
             </div>
             <div class="dialog-f">
               <button type="button" class="btn" data-close-dialog>
                 Cancelar
               </button>
-              <button class="btn primary">Liberar</button>
+              <button class="btn primary">Contar unidad</button>
             </div>
           </form>
         </dialog>
@@ -422,10 +443,10 @@ function ReportDialog({ o, csrf }: { o: Order; csrf: string }) {
         <div class="dialog-h">Reportar problema</div>
         <div class="dialog-b">
           <label>
-            Tipo
+            Qué pasó
             <select name="kind">
-              <option value="sin_stock">Falta de stock</option>
-              <option value="divergencia">Divergencia (producto o medida distinta)</option>
+              <option value="sin_stock">Falta stock</option>
+              <option value="divergencia">Producto o medida distinta</option>
               <option value="otro">Otro</option>
             </select>
           </label>
@@ -438,34 +459,35 @@ function ReportDialog({ o, csrf }: { o: Order; csrf: string }) {
           <button type="button" class="btn" data-close-dialog>
             Cancelar
           </button>
-          <button class="btn danger">Enviar a «Con problema»</button>
+          <button class="btn danger">Reportar</button>
         </div>
       </form>
     </dialog>
   );
 }
 
+const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
+
 export function LockedPage({ o, holder, until, csrf, canForce }: { o: Order; holder: string; until: number; csrf: string; canForce: boolean }) {
   return (
     <>
       <OrderPageHead o={o} />
-      <Workspace
-        main={
-          <Panel title="Venta en uso">
-            <p>
-              <b>{holder}</b> está separando esta venta. El bloqueo vence a las{" "}
-              {new Date(until).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false })} si no hay actividad.
-            </p>
-            {canForce && (
-              <form method="post" action={`/pedidos/${o.id}/tomar`}>
-                <Csrf token={csrf} />
-                <button class="btn primary">Tomar el control (queda registrado)</button>
-              </form>
-            )}
-          </Panel>
-        }
-        aside={<OrderInfo o={o} />}
-      />
+      <div class="split">
+        <section class="state-card busy">
+          <div class="state-k">En uso</div>
+          <p class="state-t">
+            <b>{holder}</b> está separando esta venta.
+          </p>
+          <p class="muted">Se libera a las {hhmm(until)} si no hay actividad.</p>
+          {canForce && (
+            <form method="post" action={`/pedidos/${o.id}/tomar`}>
+              <Csrf token={csrf} />
+              <button class="btn primary">Tomar la venta</button>
+            </form>
+          )}
+        </section>
+        <OrderInfo o={o} />
+      </div>
     </>
   );
 }
@@ -478,55 +500,59 @@ export function DispatchPage({ o, lines, csrf, error }: { o: Order; lines: PickL
     <>
       <OrderPageHead o={o} />
       {error && <div class="flash error">{error}</div>}
-      <Workspace
-        main={
-          <>
-            {!local && (
-              <Panel title="Control de la etiqueta de envío">
-                <table class="grid check">
-                  <thead>
-                    <tr>
-                      <th>Dato</th>
-                      <th>Debe coincidir con la etiqueta</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>N° de pedido</td>
-                      <td class="mono big-value">{o.external_id ?? "—"}</td>
-                    </tr>
-                    <tr>
-                      <td>Comprador</td>
-                      <td class="big-value">{o.buyer ?? "—"}</td>
-                    </tr>
-                    {o.shipping_id && (
-                      <tr>
-                        <td>N° de envío</td>
-                        <td class="mono big-value">{o.shipping_id}</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </Panel>
-            )}
-            <Panel title="Productos separados">
-              <LinesTable lines={lines} mode="view" />
-            </Panel>
-          </>
-        }
-        aside={
-          <>
-            <Panel title={local ? "Entrega" : "Despacho"} class="actions-panel">
-              <p class="small">{local ? "Confirme la entrega al cliente en el mostrador." : "Confirme sólo si la etiqueta coincide con los datos."}</p>
-              <form method="post" action={`/pedidos/${o.id}/despachar`}>
-                <Csrf token={csrf} />
-                <button class="btn primary block lg">{local ? "Confirmar entrega" : "Confirmar despacho"}</button>
-              </form>
-            </Panel>
-            <OrderInfo o={o} />
-          </>
-        }
-      />
+      <div class="pick-grid">
+        <div class="pick-main">
+          {!local ? (
+            <section class="match" aria-label="Datos de la etiqueta de envío">
+              <h2>Compará con la etiqueta</h2>
+              <div class="match-row">
+                <span>Pedido</span>
+                <b class="num">{o.external_id ?? "—"}</b>
+              </div>
+              <div class="match-row">
+                <span>Comprador</span>
+                <b>{o.buyer ?? "—"}</b>
+              </div>
+              {o.shipping_id && (
+                <div class="match-row">
+                  <span>Envío</span>
+                  <b class="num">{o.shipping_id}</b>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section class="match">
+              <h2>Entregar a</h2>
+              <div class="match-row">
+                <span>Cliente</span>
+                <b>{o.buyer ?? "—"}</b>
+              </div>
+            </section>
+          )}
+          <LineList lines={lines} mode="view" />
+        </div>
+        <div class="actionbar">
+          <form method="post" action={`/pedidos/${o.id}/despachar`} class="ab-main">
+            <Csrf token={csrf} />
+            <button class="btn primary lg block ready">{local ? "Confirmar entrega" : "Confirmar despacho"}</button>
+          </form>
+          <details class="more">
+            <summary class="btn lg" aria-label="Más acciones">
+              <span class="more-dots">•••</span>
+              <span class="more-txt">Más</span>
+            </summary>
+            <div class="more-menu">
+              <button type="button" class="menu-item danger" data-open-dialog="report">
+                Reportar problema
+              </button>
+            </div>
+          </details>
+        </div>
+        <aside class="pick-aside">
+          <OrderInfo o={o} />
+        </aside>
+      </div>
+      <ReportDialog o={o} csrf={csrf} />
     </>
   );
 }
@@ -546,44 +572,44 @@ export function ProblemPage({ o, lines, csrf, error }: { o: Order; lines: PickLi
             <b>No despachar.</b> Devolver los productos al stock.
           </div>
         )}
-        {cancelled && shipped && <div>La venta ya había salido: gestionar la devolución.</div>}
-        <div class="small">Estado anterior: {o.status_before_problem ? STATUS_LABEL[o.status_before_problem] : "—"}</div>
+        {cancelled && shipped && <div>Ya había salido: gestionar la devolución.</div>}
       </div>
       {error && <div class="flash error">{error}</div>}
-      <Workspace
-        main={
-          <Panel title="Productos">
-            <LinesTable lines={lines} mode="view" />
-          </Panel>
-        }
-        aside={
-          <>
-            <Panel title="Resolver (supervisor)">
-              <form method="post" action={`/pedidos/${o.id}/resolver`}>
-                <Csrf token={csrf} />
-                <label>
-                  Acción
-                  <select name="action">
-                    {(!cancelled || shipped) && o.problem_kind !== "catalogo" && <option value="volver">Volver al estado anterior</option>}
-                    {!cancelled && !shipped && <option value="reiniciar">Reiniciar separación (relee productos y kits)</option>}
-                    <option value="archivar">Archivar (no se despacha)</option>
-                  </select>
-                </label>
-                <label>
-                  PIN de supervisor
-                  <input name="pin" type="password" inputmode="numeric" autocomplete="off" required />
-                </label>
-                <label>
-                  Motivo
-                  <input name="reason" required minlength={4} />
-                </label>
-                <button class="btn primary block">Confirmar</button>
-              </form>
-            </Panel>
-            <OrderInfo o={o} />
-          </>
-        }
-      />
+      <div class="split">
+        <div>
+          <LineList lines={lines} mode="view" />
+        </div>
+        <aside>
+          <section class="panel-plain">
+            <h2>Resolver</h2>
+            <form method="post" action={`/pedidos/${o.id}/resolver`}>
+              <Csrf token={csrf} />
+              <label>
+                Acción
+                <select name="action">
+                  {(!cancelled || shipped) && o.problem_kind !== "catalogo" && (
+                    <option value="volver">
+                      Volver a «{o.status_before_problem ? STATUS_LABEL[o.status_before_problem] : "anterior"}»
+                    </option>
+                  )}
+                  {!cancelled && !shipped && <option value="reiniciar">Separar de nuevo</option>}
+                  <option value="archivar">Archivar (no sale)</option>
+                </select>
+              </label>
+              <label>
+                PIN de supervisor
+                <input name="pin" type="password" inputmode="numeric" autocomplete="off" required />
+              </label>
+              <label>
+                Motivo
+                <input name="reason" required minlength={4} />
+              </label>
+              <button class="btn primary block">Confirmar</button>
+            </form>
+          </section>
+          <OrderInfo o={o} />
+        </aside>
+      </div>
     </>
   );
 }
@@ -592,28 +618,19 @@ export function DonePage({ o, lines, shippedBy }: { o: Order; lines: PickLine[];
   return (
     <>
       <OrderPageHead o={o} />
-      <Workspace
-        main={
-          <Panel title="Productos">
-            <LinesTable lines={lines} mode="view" />
-          </Panel>
-        }
-        aside={
-          <>
-            <Panel title="Cierre">
-              <dl class="kv">
-                <dt>Estado</dt>
-                <dd>{STATUS_LABEL[o.status]}</dd>
-                <dt>Fecha</dt>
-                <dd>{fmtDate(o.shipped_at)}</dd>
-                <dt>Usuario</dt>
-                <dd>{shippedBy ?? "—"}</dd>
-              </dl>
-            </Panel>
-            <OrderInfo o={o} />
-          </>
-        }
-      />
+      <div class="split">
+        <div>
+          <section class="state-card done">
+            <div class="state-k">{STATUS_LABEL[o.status]}</div>
+            <p class="state-t">
+              {fmtDate(o.shipped_at)}
+              {shippedBy && <> · {shippedBy}</>}
+            </p>
+          </section>
+          <LineList lines={lines} mode="view" />
+        </div>
+        <OrderInfo o={o} />
+      </div>
     </>
   );
 }
@@ -624,10 +641,10 @@ export function HistoryPage({ o, items, kits }: { o: Order; items: TimelineItem[
   return (
     <>
       <OrderPageHead o={o} />
-      <Workspace
-        main={
-          <>
-            <Panel title="Historial de eventos y lecturas">
+      <div class="split">
+        <div>
+            <section class="panel-plain">
+              <h2>Historial</h2>
               <div class="grid-wrap">
                 <table class="grid timeline">
                   <thead>
@@ -642,7 +659,7 @@ export function HistoryPage({ o, items, kits }: { o: Order; items: TimelineItem[
                   <tbody>
                     {items.map((it) => (
                       <tr class={`tl ${it.tone}`}>
-                        <td class="nowrap mono">{fmtDate(it.at)}</td>
+                        <td class="nowrap num">{fmtDate(it.at)}</td>
                         <td>{it.user ?? "Sistema"}</td>
                         <td>{it.kind === "scan" ? "Lectura" : "Evento"}</td>
                         <td>{it.text}</td>
@@ -652,19 +669,16 @@ export function HistoryPage({ o, items, kits }: { o: Order; items: TimelineItem[
                   </tbody>
                 </table>
               </div>
-            </Panel>
-            <Panel title="Venta original (snapshot de La Pyme)">
-              <details>
-                <summary>Mostrar JSON</summary>
-                <pre class="json">{JSON.stringify(JSON.parse(o.snapshot), null, 2)}</pre>
-              </details>
-            </Panel>
-          </>
-        }
-        aside={
-          <>
+            </section>
+            <details class="panel-plain">
+              <summary>Datos originales de La Pyme</summary>
+              <pre class="json">{JSON.stringify(JSON.parse(o.snapshot), null, 2)}</pre>
+            </details>
+        </div>
+        <aside>
             {kits.length > 0 && (
-              <Panel title="Composición de kits al importar">
+              <section class="panel-plain">
+                <h2>Kits al importar</h2>
                 {kits.map((k) => (
                   <table class="grid compact">
                     <thead>
@@ -678,19 +692,18 @@ export function HistoryPage({ o, items, kits }: { o: Order; items: TimelineItem[
                       {k.components.map((c: any) => (
                         <tr>
                           <td class="num">{c.qty_total}</td>
-                          <td class="mono">{c.sku}</td>
+                          <td class="num">{c.sku}</td>
                           <td>{c.name}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 ))}
-              </Panel>
+              </section>
             )}
             <OrderInfo o={o} />
-          </>
-        }
-      />
+        </aside>
+      </div>
     </>
   );
 }

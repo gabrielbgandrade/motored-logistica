@@ -5,8 +5,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const PUBLIC_DIR = join(import.meta.dir, "../../public");
+const NM = join(import.meta.dir, "../../node_modules");
 export const STATIC_FILES: Record<string, string> = {
-  "htmx.min.js": join(import.meta.dir, "../../node_modules/htmx.org/dist/htmx.min.js"),
+  "htmx.min.js": join(NM, "htmx.org/dist/htmx.min.js"),
+  // Leitura pela câmera quando o navegador não tem BarcodeDetector (iPhone, Firefox).
+  "zxing.min.js": join(NM, "@zxing/library/umd/index.min.js"),
+  "barlow-400.woff2": join(NM, "@fontsource/barlow/files/barlow-latin-400-normal.woff2"),
+  "barlow-500.woff2": join(NM, "@fontsource/barlow/files/barlow-latin-500-normal.woff2"),
+  "barlow-600.woff2": join(NM, "@fontsource/barlow/files/barlow-latin-600-normal.woff2"),
+  "barlow-700.woff2": join(NM, "@fontsource/barlow/files/barlow-latin-700-normal.woff2"),
+  "barlow-condensed-500.woff2": join(NM, "@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2"),
+  "barlow-condensed-600.woff2": join(NM, "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2"),
+  "barlow-condensed-700.woff2": join(NM, "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2"),
 };
 
 const versions = new Map<string, string>();

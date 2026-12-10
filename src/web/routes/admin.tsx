@@ -38,10 +38,10 @@ export function adminRoutes(ctx: Ctx) {
       <Layout title="Admin" user={c.get("user")} csrf={csrf} active="admin" wide>
         <Flash msg={c.req.query("error")} />
         <Flash msg={c.req.query("ok")} tone="ok" />
-        <PageHead title="Administración" crumbs={[{ label: "Sistema" }, { label: "Administración" }]} />
+        <PageHead title="Administración" />
 
         <section class="card">
-          <h2>Integración con La Pyme (solo lectura)</h2>
+          <h2>La Pyme</h2>
           <dl class="kv">
             <dt>Modo</dt>
             <dd>{ctx.api.mode === "demo" ? <b class="warn-text">DEMO (datos ficticios)</b> : "API real"}</dd>
@@ -77,11 +77,7 @@ export function adminRoutes(ctx: Ctx) {
         </section>
 
         <section class="card">
-          <h2>Puntos de venta → canal</h2>
-          <p class="muted">
-            Si la venta trae la integración (Mercado Libre / Tiendanube) se usa eso. Si no, se usa el punto de venta. «Auto» deduce por el
-            nombre.
-          </p>
+          <h2>Canal de cada punto de venta</h2>
           <div class="grid-wrap"><table class="table">
             <thead>
               <tr>
@@ -129,8 +125,7 @@ export function adminRoutes(ctx: Ctx) {
 
         {ctx.api instanceof DemoLapyme && (
           <section class="card demo">
-            <h2>Simulador (modo demo)</h2>
-            <p class="muted">Crea ventas ficticias que pasan por el mismo camino que un webhook real.</p>
+            <h2>Simulador de ventas (demo)</h2>
             <div class="row-actions">
               {(["mercadolibre", "tiendanube", "local"] as const).map((ch) => (
                 <form method="post" action="/admin/demo/venta">
@@ -141,7 +136,7 @@ export function adminRoutes(ctx: Ctx) {
               ))}
               <form method="post" action="/admin/demo/cancelar">
                 <Csrf token={csrf} />
-                <button class="btn danger">Cancelar una venta al azar (nota de crédito)</button>
+                <button class="btn danger">Cancelar una venta</button>
               </form>
             </div>
           </section>

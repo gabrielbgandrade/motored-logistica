@@ -82,7 +82,7 @@ export function createApp(ctx: Ctx) {
       <Layout title="Ingresar">
         <form method="post" action="/login" class="login">
           <h1>
-            MOTORED <span>Logística</span>
+            <span class="brand-mark">M</span> Motored
           </h1>
           <Flash msg={c.req.query("error")} />
           <label>

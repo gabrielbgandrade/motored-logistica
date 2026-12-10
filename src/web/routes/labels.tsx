@@ -20,23 +20,22 @@ export function labelRoutes(ctx: Ctx) {
     const results = q.length >= 2 ? searchProducts(ctx.db, q) : [];
     return c.html(
       <Layout title="Etiquetas" user={c.get("user")} csrf={c.get("csrf")} active="etiquetas">
-        <PageHead title="Etiquetas de producto" crumbs={[{ label: "Logística" }, { label: "Etiquetas" }]} />
-        <p class="muted">Código de barras Code128 del SKU, para usar mientras los productos no tengan EAN.</p>
-        <form method="get" class="search wide">
-          <input type="search" name="q" value={q} placeholder="Medida, nombre o SKU (ej.: 140/70, DIABLO, 3978900)" autofocus />
+        <PageHead title="Etiquetas de producto" />
+        <form method="get" class="search wide" role="search">
+          <input type="search" name="q" value={q} placeholder="Medida, nombre o SKU" aria-label="Buscar producto" autofocus />
           <button class="btn">Buscar</button>
         </form>
         {q.length >= 2 && results.length === 0 && <p class="empty">Sin resultados.</p>}
         {results.length > 0 && (
           <form method="get" action="/etiquetas/imprimir" target="_blank">
-            <table class="grid" style="border:1px solid #d5d9e0">
+            <table class="grid labels-table">
               <thead>
                 <tr>
-                  <th>Cant.</th>
+                  <th>Cantidad</th>
                   <th>Medida</th>
                   <th>Producto</th>
-                  <th>SKU</th>
-                  <th>EAN</th>
+                  <th class="hide-sm">SKU</th>
+                  <th class="hide-sm">EAN</th>
                 </tr>
               </thead>
               <tbody>
@@ -45,22 +44,21 @@ export function labelRoutes(ctx: Ctx) {
                     <td>
                       <input type="number" name={`n_${p.id}`} min="0" max="200" value="0" class="qty" />
                     </td>
-                    <td class="mono">{p.measure ?? "—"}</td>
+                    <td class="measure-cell">{p.measure ?? "—"}</td>
                     <td>{p.name}</td>
-                    <td class="mono">{p.sku}</td>
-                    <td class="mono">{p.ean ?? "—"}</td>
+                    <td class="num hide-sm">{p.sku}</td>
+                    <td class="num hide-sm">{p.ean ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <label class="inline">
-              Formato{" "}
-              <select name="formato">
-                <option value="rollo">Rollo 50 × 25 mm (una por etiqueta)</option>
-                <option value="a4">Hoja A4 (grilla 3 × 8)</option>
+            <div class="print-bar">
+              <select name="formato" aria-label="Formato">
+                <option value="rollo">Rollo 50 × 25 mm</option>
+                <option value="a4">Hoja A4 (3 × 8)</option>
               </select>
-            </label>{" "}
-            <button class="btn ok">Generar página para imprimir</button>
+              <button class="btn primary">Imprimir etiquetas</button>
+            </div>
           </form>
         )}
       </Layout>,

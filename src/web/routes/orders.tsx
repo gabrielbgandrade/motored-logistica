@@ -79,7 +79,7 @@ export function orderRoutes(ctx: Ctx) {
     const error = c.req.query("error") ?? null;
     const page = (body: any) =>
       c.html(
-        <Layout title={`Venta ${o.external_id ?? o.id}`} user={user} csrf={csrf} active="pedidos">
+        <Layout title={`Venta ${o.external_id ?? o.id}`} user={user} csrf={csrf} active="pedidos" focus={["a_separar", "separado", "conferido"].includes(o.status)}>
           {body}
         </Layout>,
       );

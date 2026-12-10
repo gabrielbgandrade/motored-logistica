@@ -70,6 +70,7 @@ sin duplicar nada (la clave es el id de la venta).
 ## Uso en el depósito
 
 - **Lector de códigos** USB/Bluetooth en modo teclado, con *Enter* al final. El campo de lectura siempre está enfocado.
+- **Cámara del celular**: botón amarillo *Cámara* en la pantalla de separación. Lee Code128 (SKU) y EAN. Necesita **https** (en Easypanel ya está). Android/Chrome usa el lector nativo; iPhone y otros usan ZXing, que se carga solo cuando se abre la cámara. Una etiqueta quieta frente a la cámara no cuenta dos veces: hay que sacarla y volver a mostrarla.
 - Cada lectura suma **1 unidad**. Código desconocido, producto que no es de la venta o unidad de más =
   **pantalla roja + sonido de error**; se cierra solo tocando *Entendido* (el Enter del lector no la cierra).
 - Producto sin etiqueta: **Sin etiqueta** en la línea → PIN de supervisor + motivo (queda en el historial).

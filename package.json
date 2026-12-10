@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@zxing/library": "^0.23.0",
     "bwip-js": "^4.11.4",
     "hono": "^5.0.0",
     "htmx.org": "2.0.11"
