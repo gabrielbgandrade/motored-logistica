@@ -1,14 +1,14 @@
 // Importação de vendas, status, separação e despacho.
-import { nowIso, type DB } from "../db";
-import { expandSale, type ExpandResult } from "../domain/expand";
-import { applyScan, isFullyPicked, normalizeCode, resolveCode } from "../domain/scan";
-import type { Channel, OrderStatus } from "../domain/types";
-import type { RawSale } from "../lapyme/client";
-import { channelFromPosName, channelFromSource, itemsFingerprint, normalizeSale, type NormalizedSale } from "../lapyme/normalize";
-import { getSetting, logEvent, logIntegration } from "./audit";
-import type { Ctx } from "./context";
-import { dbLookup, ensureProducts, productsByEan, productsBySku } from "./products";
-import type { User } from "./users";
+import { nowIso, type DB } from "../../db";
+import { expandSale, type ExpandResult } from "../../domain/expand";
+import { applyScan, isFullyPicked, normalizeCode, resolveCode } from "../../domain/scan";
+import type { Channel, OrderStatus } from "../../domain/types";
+import type { RawSale } from "../../lapyme/client";
+import { channelFromPosName, channelFromSource, itemsFingerprint, normalizeSale, type NormalizedSale } from "../../lapyme/normalize";
+import { getSetting, logEvent, logIntegration } from "../../core/audit";
+import type { Ctx } from "../../core/context";
+import { dbLookup, ensureProducts, productsByEan, productsBySku } from "../catalogo/service";
+import type { User } from "../../core/users";
 
 // ---------- Tipos ----------
 

@@ -1,14 +1,14 @@
-import { Hono } from "hono";
+// Núcleo HTTP: segurança, sessão, AppShell e montagem dos módulos.
+// O núcleo não conhece nenhum módulo pelo nome: recebe a lista em createApp().
+import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
 import { join, normalize } from "node:path";
 import { config } from "../config";
-import type { Ctx } from "../services/context";
-import { receiveWebhook } from "../services/sync";
-import { verifyLogin } from "../services/users";
-import { adminRoutes } from "./routes/admin";
-import { labelRoutes } from "./routes/labels";
-import { orderRoutes } from "./routes/orders";
+import { PUBLIC_DIR, STATIC_FILES } from "./assets";
+import type { Ctx } from "./context";
+import type { ModuleDef } from "./module";
 import {
   createSession,
   destroySession,
@@ -17,14 +17,16 @@ import {
   loginSucceeded,
   requireAuth,
   requireCsrf,
-  requireRole,
   type Env,
 } from "./session";
-import { asset, PUBLIC_DIR, STATIC_FILES } from "./assets";
-import { Flash, Layout } from "./views/ui";
+import { renderLauncher, renderLogin, setModules } from "./ui/shell";
+import { verifyLogin } from "./users";
 
+const PHONE_UA = /Android|iPhone|iPod|Mobi/i;
+const isPhone = (ua: string | undefined) => !!ua && PHONE_UA.test(ua);
 
-export function createApp(ctx: Ctx) {
+export function createApp(ctx: Ctx, modules: ModuleDef[]) {
+  setModules(modules);
   const app = new Hono<Env>();
 
   app.use(
@@ -39,7 +41,6 @@ export function createApp(ctx: Ctx) {
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
       },
-      // window.print() no botão das etiquetas é inline: liberado só nessa página (abaixo).
     }),
   );
 
@@ -60,44 +61,13 @@ export function createApp(ctx: Ctx) {
     if (!STATIC_FILES[name] && !path.startsWith(PUBLIC_DIR)) return c.notFound();
     const file = Bun.file(path);
     if (!(await file.exists())) return c.notFound();
-    return new Response(file, {
-      headers: { "Content-Type": file.type, "Cache-Control": config.dev
-          ? "no-cache"
-          : c.req.query("v")
-            ? "public, max-age=31536000, immutable"
-            : "no-cache" },
-    });
+    const cache = config.dev ? "no-cache" : c.req.query("v") ? "public, max-age=31536000, immutable" : "no-cache";
+    return new Response(file, { headers: { "Content-Type": file.type, "Cache-Control": cache } });
   });
 
-  // Webhook do La Pyme: assinatura verificada ANTES de qualquer processamento.
-  app.post("/webhooks/lapyme", async (c) => {
-    const rawBody = await c.req.text();
-    if (rawBody.length > 2_000_000) return c.text("too large", 413);
-    const r = receiveWebhook(ctx, rawBody, c.req.raw.headers, config.lapyme.webhookSecret);
-    return c.text(r.body, r.status);
-  });
+  for (const m of modules) m.publicRoutes?.(app, ctx);
 
-  app.get("/login", (c) =>
-    c.html(
-      <Layout title="Ingresar">
-        <form method="post" action="/login" class="login">
-          <h1>
-            <img class="brand-logo" src={asset("logo-motored.png")} alt="Motored" width="149" height="40" />
-          </h1>
-          <Flash msg={c.req.query("error")} />
-          <label>
-            Usuario
-            <input name="login" autocomplete="username" autocapitalize="off" required autofocus />
-          </label>
-          <label>
-            Contraseña
-            <input name="password" type="password" autocomplete="current-password" required />
-          </label>
-          <button class="btn primary block lg">Ingresar</button>
-        </form>
-      </Layout>,
-    ),
-  );
+  app.get("/login", (c) => renderLogin(c, c.req.query("error")));
 
   app.post("/login", async (c) => {
     const b = await c.req.parseBody();
@@ -114,7 +84,7 @@ export function createApp(ctx: Ctx) {
     }
     keys.forEach(loginSucceeded);
     await createSession(c, ctx.db, user.id);
-    return c.redirect("/pedidos");
+    return c.redirect("/");
   });
 
   // ---------- Autenticado ----------
@@ -127,7 +97,16 @@ export function createApp(ctx: Ctx) {
     return c.redirect("/login");
   });
 
-  auth.get("/", (c) => c.redirect("/pedidos"));
+  // Celular: só a separação. O sistema completo fica a um link (cookie desk=1).
+  const wantsMobile = (c: Context<Env>) =>
+    isPhone(c.req.header("user-agent")) && getCookie(c, "desk") !== "1";
+
+  auth.get("/", (c) => (wantsMobile(c) ? c.redirect("/m") : renderLauncher(c, ctx)));
+
+  auth.get("/m/escritorio", (c) => {
+    setCookie(c, "desk", "1", { path: "/", httpOnly: true, secure: config.cookieSecure, sameSite: "Lax", maxAge: 60 * 60 * 24 * 30 });
+    return c.redirect("/");
+  });
 
   // SSE: avisa as abas que algo mudou; elas recarregam o pedaço da tela via htmx.
   auth.get("/events", (c) =>
@@ -149,11 +128,33 @@ export function createApp(ctx: Ctx) {
     }),
   );
 
-  auth.route("/pedidos", orderRoutes(ctx));
-  auth.route("/etiquetas", labelRoutes(ctx));
-  auth.use("/admin/*", requireRole("admin"));
-  auth.use("/admin", requireRole("admin"));
-  auth.route("/admin", adminRoutes(ctx));
+  // Endereços antigos.
+  auth.get("/admin", (c) => c.redirect("/integracion"));
+  auth.get("/etiquetas", (c) => c.redirect("/catalogo/etiquetas"));
+
+  // Módulos: cada um no seu prefixo, com o papel exigido e o módulo atual marcado para a barra.
+  for (const m of modules) {
+    const gate: MiddlewareHandler<Env> = async (c, next) => {
+      if (m.roles && !m.roles.includes(c.get("user").role)) return c.text("No tenés permiso para esta sección", 403);
+      c.set("module", m.id);
+      await next();
+    };
+    if (m.routes) {
+      auth.use(m.base, gate);
+      auth.use(`${m.base}/*`, gate);
+      auth.route(m.base, m.routes(ctx));
+    }
+    if (m.mobile) {
+      const mg: MiddlewareHandler<Env> = async (c, next) => {
+        if (m.roles && !m.roles.includes(c.get("user").role)) return c.text("No tenés permiso", 403);
+        c.set("module", m.id);
+        await next();
+      };
+      auth.use("/m", mg);
+      auth.use("/m/*", mg);
+      auth.route("/m", m.mobile(ctx));
+    }
+  }
 
   app.route("/", auth);
 

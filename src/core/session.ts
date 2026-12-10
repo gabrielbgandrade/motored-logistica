@@ -4,13 +4,13 @@ import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { timingSafeEqual } from "node:crypto";
 import { config } from "../config";
 import type { DB } from "../db";
-import { getUser, type Role, type User } from "../services/users";
+import { getUser, type Role, type User } from "./users";
 
 const COOKIE = "mlsid";
 const SESSION_TTL_MS = 12 * 3600_000; // um turno
 
 export type Env = {
-  Variables: { user: User; csrf: string };
+  Variables: { user: User; csrf: string; module?: string };
   Bindings: { ip?: string };
 };
 

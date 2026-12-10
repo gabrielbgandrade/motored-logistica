@@ -375,5 +375,5 @@
   }
 
   // Mensagens de sucesso (?ok=) somem sozinhas.
-  setTimeout(() => document.querySelectorAll(".flash.ok").forEach((el) => el.remove()), 6000);
+  setTimeout(() => document.querySelectorAll(".notice[data-fade]").forEach((el) => el.remove()), 6000);
 })();

@@ -2,13 +2,13 @@ import { config, validateConfig } from "./config";
 import { openDb } from "./db";
 import { LapymeHttpClient, type LapymeApi } from "./lapyme/client";
 import { DemoLapyme } from "./lapyme/demo";
-import { Bus } from "./services/bus";
-import type { Ctx } from "./services/context";
-import { importSale } from "./services/orders";
-import { syncAllProducts } from "./services/products";
-import { startScheduler } from "./services/sync";
-import { seedAdmin } from "./services/users";
-import { createApp } from "./web/app";
+import { Bus } from "./core/bus";
+import type { Ctx } from "./core/context";
+import { importSale } from "./modules/ventas/service";
+import { syncAllProducts } from "./modules/catalogo/service";
+import { MODULES } from "./modules";
+import { seedAdmin } from "./core/users";
+import { createApp } from "./core/app";
 
 const problems = validateConfig();
 for (const p of problems) console.warn(`[config] ${p}`);
@@ -33,8 +33,8 @@ if (api instanceof DemoLapyme) {
   for (const ch of ["mercadolibre", "mercadolibre", "tiendanube", "local"] as const) await importSale(ctx, api.createSale(ch), "demo");
 }
 
-const stopScheduler = startScheduler(ctx);
-const app = createApp(ctx);
+const stops = MODULES.map((m) => m.start?.(ctx)).filter((f): f is () => void => !!f);
+const app = createApp(ctx, MODULES);
 
 const server = Bun.serve({
   port: config.port,
@@ -49,7 +49,7 @@ const server = Bun.serve({
 console.log(`[http] Motored Logística en http://localhost:${server.port} (${api.mode})`);
 
 const shutdown = () => {
-  stopScheduler();
+  for (const stop of stops) stop();
   server.stop();
   db.close();
   process.exit(0);

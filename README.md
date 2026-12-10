@@ -29,7 +29,7 @@ NODE_ENV=development COOKIE_SECURE=false DB_PATH=./data/app.db bun --env-file=.e
 bun test
 ```
 
-Con `LAPYME_DEMO=true` el app arranca con un catálogo y ventas ficticias, y **Admin → Simulador** crea ventas y
+Con `LAPYME_DEMO=true` el app arranca con un catálogo y ventas ficticias, y **Integración → Estado → Simulador** crea ventas y
 notas de crédito que pasan por el mismo camino que un webhook real.
 
 ## Deploy en Easypanel
@@ -56,13 +56,13 @@ notas de crédito que pasan por el mismo camino que un webhook real.
 6. **Dominio** (*Domains*): agregar el dominio (ej. `logistica.motored.com.ar`) apuntando al puerto **3000**, con HTTPS.
    El app exige HTTPS para las cookies (`Secure`). El health check del contenedor usa `/health`.
 7. **Webhook en La Pyme**: Configuración → Integraciones → API → Webhooks → nuevo endpoint:
-   - URL: `https://<tu-dominio>/webhooks/lapyme` (también aparece en *Admin* del app)
+   - URL: `https://<tu-dominio>/webhooks/lapyme` (también aparece en *Integración → Estado*)
    - Eventos: `sale.created`, `sale.updated`, `product.created`, `product.updated`
    - Versión: `2026-12-03`
    - Copiá el **signing secret** (se muestra una sola vez) en `LAPYME_WEBHOOK_SECRET` y redeployá.
-   - Usá *Probar* en La Pyme: en *Admin → Registro de integración* debe aparecer "Webhook de prueba recibido".
-8. **Primer ingreso**: entrar con el admin, ir a **Admin → Usuarios**, cargar el **PIN de supervisor** del admin y crear
-   los operadores. Revisar **Admin → Puntos de venta → canal** (`Local`, `Mercadolibre`, `Tienda Nube`).
+   - Usá *Probar* en La Pyme: en *Integración → Registro* debe aparecer "Webhook de prueba recibido".
+8. **Primer ingreso**: entrar con el admin, ir a **Usuarios**, cargar el **PIN de supervisor** del admin y crear
+   los operadores. Revisar **Integración → Puntos de venta** (`Local`, `Mercadolibre`, `Tienda Nube`).
 
 Aunque falle un webhook, el app hace un **sync de seguridad cada 2 minutos** de las ventas de los últimos 2 días,
 sin duplicar nada (la clave es el id de la venta).
@@ -70,12 +70,20 @@ sin duplicar nada (la clave es el id de la venta).
 ## Uso en el depósito
 
 - **Lector de códigos** USB/Bluetooth en modo teclado, con *Enter* al final. El campo de lectura siempre está enfocado.
-- **Cámara del celular**: botón amarillo *Cámara* en la pantalla de separación. Lee Code128 (SKU) y EAN. Necesita **https** (en Easypanel ya está). Android/Chrome usa el lector nativo; iPhone y otros usan ZXing, que se carga solo cuando se abre la cámara. Una etiqueta quieta frente a la cámara no cuenta dos veces: hay que sacarla y volver a mostrarla.
+- **Celular**: al entrar desde el teléfono se abre una versión simple (`/m`) que solo sirve para separar: lista de ventas
+  y lector. El link *Abrir el sistema completo* lleva al escritorio.
+- **Cámara del celular**: botón azul *Cámara* en la pantalla de separación. Lee Code128 (SKU) y EAN. Necesita **https** (en Easypanel ya está). Android/Chrome usa el lector nativo; iPhone y otros usan ZXing, que se carga solo cuando se abre la cámara. Una etiqueta quieta frente a la cámara no cuenta dos veces: hay que sacarla y volver a mostrarla.
 - Cada lectura suma **1 unidad**. Código desconocido, producto que no es de la venta o unidad de más =
   **pantalla roja + sonido de error**; se cierra solo tocando *Entendido* (el Enter del lector no la cierra).
 - Producto sin etiqueta: **Sin etiqueta** en la línea → PIN de supervisor + motivo (queda en el historial).
-- **Etiquetas**: buscar productos y generar etiquetas Code128 del SKU (rollo 50×25 mm o A4) mientras no haya EAN.
+- **Catálogo → Etiquetas**: buscar productos y generar etiquetas Code128 del SKU (rollo 50×25 mm o A4) mientras no haya EAN.
   Cuando se cargue el EAN en La Pyme, el app lo acepta automáticamente (primero busca EAN, después SKU).
+
+## Estructura
+
+Monolito modular: `src/core` es el AppShell (sesión, seguridad, barra, lanzador, componentes) y cada
+funcionalidad vive en `src/modules/<id>` (Ventas, Catálogo, Integración, Usuarios). Los módulos no dibujan
+pantallas: devuelven especificaciones de vista y el núcleo las renderiza. Ver [docs/frontend.md](docs/frontend.md).
 
 ## Seguridad
 

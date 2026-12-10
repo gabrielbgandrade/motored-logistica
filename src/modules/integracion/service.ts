@@ -1,13 +1,13 @@
 // Webhook (entrada rápida + processamento assíncrono) e sync periódico de segurança.
-import { config } from "../config";
-import { nowIso } from "../db";
-import type { WebhookEnvelope } from "../lapyme/webhook";
-import { verifySignature } from "../lapyme/webhook";
-import { channelFromPosName } from "../lapyme/normalize";
-import { getSetting, logIntegration, setSetting } from "./audit";
-import type { Ctx } from "./context";
-import { importSale } from "./orders";
-import { markProductDeleted, productCount, syncAllProducts, upsertRawProduct } from "./products";
+import { config } from "../../config";
+import { nowIso } from "../../db";
+import type { WebhookEnvelope } from "../../lapyme/webhook";
+import { verifySignature } from "../../lapyme/webhook";
+import { channelFromPosName } from "../../lapyme/normalize";
+import { getSetting, logIntegration, setSetting } from "../../core/audit";
+import type { Ctx } from "../../core/context";
+import { importSale } from "../ventas/service";
+import { markProductDeleted, productCount, syncAllProducts, upsertRawProduct } from "../catalogo/service";
 
 // ---------- Webhook ----------
 

@@ -1,11 +1,11 @@
 // Cache local do catálogo do La Pyme (products_cache).
-import { nowIso, type DB } from "../db";
-import type { ProductLookup } from "../domain/expand";
-import type { ProductInfo } from "../domain/types";
-import type { RawProduct } from "../lapyme/client";
-import { normalizeProduct } from "../lapyme/normalize";
-import { logIntegration, setSetting } from "./audit";
-import type { Ctx } from "./context";
+import { nowIso, type DB } from "../../db";
+import type { ProductLookup } from "../../domain/expand";
+import type { ProductInfo } from "../../domain/types";
+import type { RawProduct } from "../../lapyme/client";
+import { normalizeProduct } from "../../lapyme/normalize";
+import { logIntegration, setSetting } from "../../core/audit";
+import type { Ctx } from "../../core/context";
 
 interface Row {
   id: string;
