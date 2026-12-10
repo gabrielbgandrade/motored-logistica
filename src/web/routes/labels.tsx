@@ -5,6 +5,7 @@ import { raw } from "hono/html";
 import type { Ctx } from "../../services/context";
 import { productById, searchProducts } from "../../services/products";
 import type { Env } from "../session";
+import { asset } from "../assets";
 import { Layout, PageHead } from "../views/ui";
 
 function code128Svg(text: string): string {
@@ -83,8 +84,8 @@ export function labelRoutes(ctx: Ctx) {
         <head>
           <meta charset="utf-8" />
           <title>Etiquetas</title>
-          <link rel="stylesheet" href="/static/labels.css" />
-          <script src="/static/app.js" defer></script>
+          <link rel="stylesheet" href={asset("labels.css")} />
+          <script src={asset("app.js")} defer></script>
         </head>
         <body class={format}>
           <div class="noprint">

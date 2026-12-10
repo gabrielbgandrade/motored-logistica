@@ -3,6 +3,7 @@ import { config } from "../../config";
 import type { Channel, OrderStatus } from "../../domain/types";
 import { CHANNEL_LABEL, STATUS_LABEL } from "../../services/orders";
 import type { User } from "../../services/users";
+import { asset } from "../assets";
 
 export function fmtDate(iso: string | null | undefined, withTime = true): string {
   if (!iso) return "—";
@@ -40,9 +41,9 @@ export function Layout(props: { title: string; user?: User; csrf?: string; activ
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light" />
         <title>{props.title} · Motored Logística</title>
-        <link rel="stylesheet" href="/static/app.css" />
-        <script src="/static/htmx.min.js" defer></script>
-        <script src="/static/app.js" defer></script>
+        <link rel="stylesheet" href={asset("app.css")} />
+        <script src={asset("htmx.min.js")} defer></script>
+        <script src={asset("app.js")} defer></script>
       </head>
       <body
         class={user ? "has-shell" : "no-shell"}

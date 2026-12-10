@@ -20,12 +20,9 @@ import {
   requireRole,
   type Env,
 } from "./session";
+import { PUBLIC_DIR, STATIC_FILES } from "./assets";
 import { Flash, Layout } from "./views/ui";
 
-const PUBLIC_DIR = join(import.meta.dir, "../../public");
-const STATIC_FILES: Record<string, string> = {
-  "htmx.min.js": join(import.meta.dir, "../../node_modules/htmx.org/dist/htmx.min.js"),
-};
 
 export function createApp(ctx: Ctx) {
   const app = new Hono<Env>();
@@ -64,7 +61,11 @@ export function createApp(ctx: Ctx) {
     const file = Bun.file(path);
     if (!(await file.exists())) return c.notFound();
     return new Response(file, {
-      headers: { "Content-Type": file.type, "Cache-Control": config.dev ? "no-cache" : "public, max-age=3600" },
+      headers: { "Content-Type": file.type, "Cache-Control": config.dev
+          ? "no-cache"
+          : c.req.query("v")
+            ? "public, max-age=31536000, immutable"
+            : "no-cache" },
     });
   });
 
